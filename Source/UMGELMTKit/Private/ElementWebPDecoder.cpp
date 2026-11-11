@@ -5,7 +5,7 @@
 #include "ElementWebPDecoder.h"
 
 // Define a log category (static to this file)
-DEFINE_LOG_CATEGORY_STATIC(LogElementAnimTexture, Log, All);
+DEFINE_LOG_CATEGORY_STATIC(LogElementWebP, Log, All);
 
 FElementWebPDecoder::~FElementWebPDecoder()
 {
@@ -18,7 +18,7 @@ bool FElementWebPDecoder::LoadFromMemory(const uint8* InBuffer, uint32 InBufferS
 	int ret = WebPGetFeatures(InBuffer, InBufferSize, &Features);
 	if (ret != VP8_STATUS_OK)
 	{
-		UE_LOG(LogElementAnimTexture, Error, TEXT("FElementWebPDecoder: Get Webp info failed, %d."), ret);
+		UE_LOG(LogElementWebP, Error, TEXT("FElementWebPDecoder: Get Webp info failed, %d."), ret);
 		return false;
 	}
 
@@ -32,13 +32,13 @@ bool FElementWebPDecoder::LoadFromMemory(const uint8* InBuffer, uint32 InBufferS
 	Decoder = WebPAnimDecoderNew(&WData, &opt);
 	if (!Decoder)
 	{
-		UE_LOG(LogElementAnimTexture, Error, TEXT("FElementWebPDecoder: Error parsing image."));
+		UE_LOG(LogElementWebP, Error, TEXT("FElementWebPDecoder: Error parsing image."));
 		return false;
 	}
 
 	// get anim info
 	if (!WebPAnimDecoderGetInfo(Decoder, &AnimInfo)) {
-		UE_LOG(LogElementAnimTexture, Error, TEXT("FElementWebPDecoder: Error getting global info about the animation."));
+		UE_LOG(LogElementWebP, Error, TEXT("FElementWebPDecoder: Error getting global info about the animation."));
 		return false;
 	}
 
@@ -82,7 +82,7 @@ uint32 FElementWebPDecoder::NextFrame(uint32 DefaultFrameDelay, bool bLooping)
 	int Timestamp = 0;
 	if (!WebPAnimDecoderGetNext(Decoder, &FrameBuffer, &Timestamp))
 	{
-		UE_LOG(LogElementAnimTexture, Error, TEXT("FElementWebPDecoder: Error decoding frame."));
+		UE_LOG(LogElementWebP, Error, TEXT("FElementWebPDecoder: Error decoding frame."));
 	}
 	
 	mCurrentFrame++;

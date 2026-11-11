@@ -31,8 +31,34 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Design System", meta = (ExposeOnSpawn = true))
 	FName Variant;
 
+	/** Current state ("focus", "selected"...). None = no state. Resolved via UArnawaComponentStyle::StateSuffixRule. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Design System", meta = (ExposeOnSpawn = true))
+	FName StyleState;
+
+	/** When set, ColorOverride replaces the style's background colour (and survives re-applies). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Design System|Override")
+	bool bOverrideColor = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Design System|Override", meta = (EditCondition = "bOverrideColor"))
+	FLinearColor ColorOverride = FLinearColor::White;
+
+	/** When set, PaddingOverride replaces the style's padding (and survives re-applies). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Design System|Override")
+	bool bOverridePadding = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Design System|Override", meta = (EditCondition = "bOverridePadding"))
+	FMargin PaddingOverride = FMargin(0.f);
+
+	/** Stable identifier for automated QA/test tooling to find this widget in the live tree. Not shown to players. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = Testing, meta=(ExposeOnSpawn=true))
+	FName TestId;
+
 	UFUNCTION(BlueprintCallable, Category = "Design System")
 	void SetStyleAsset(UArnawaComponentStyle* NewStyle, FName NewVariant);
+
+	/** Re-resolves the style for a state: variant.state, then variant, then base. Keeps Style/Variant. */
+	UFUNCTION(BlueprintCallable, Category = "Design System")
+	void SetState(FName NewState);
 
 	//~ UWidget
 	virtual void SynchronizeProperties() override;

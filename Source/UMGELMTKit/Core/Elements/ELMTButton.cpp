@@ -2,6 +2,8 @@
 
 #include "ELMTButton.h"
 
+#include "Widgets/Input/SButton.h"
+
 void UELMTButton::SynchronizeProperties()
 {
 	if (UWorld* World = GetWorld(); World && World->IsGameWorld())
@@ -27,13 +29,23 @@ void UELMTButton::SynchronizeProperties()
 		OnUnhovered.AddDynamic(this, &UELMTButton::HandleNativeHoverEnd);
 	}
 
-	if (!ButtonStyle) return;
+	if (ApplyButtonStyleAsset())
+	{
+		// SetStyle just replaced any state brush override; the new style is the clean base.
+		bStateOverrideActive = false;
+	}
+	RefreshStateVisuals();
+}
+
+bool UELMTButton::ApplyButtonStyleAsset()
+{
+	if (!ButtonStyle) return false;
 
 	const UELMTButtonStyle* StyleObj = ButtonStyle.GetDefaultObject();
-	if (!StyleObj || !StyleObj->CommonButtonStyle) return;
+	if (!StyleObj || !StyleObj->CommonButtonStyle) return false;
 
 	const UCommonButtonStyle* CommonStyle = StyleObj->CommonButtonStyle.GetDefaultObject();
-	if (!CommonStyle) return;
+	if (!CommonStyle) return false;
 
 	FButtonStyle NewStyle;
 	NewStyle.SetNormal(CommonStyle->NormalBase);
@@ -42,6 +54,126 @@ void UELMTButton::SynchronizeProperties()
 	NewStyle.SetDisabled(CommonStyle->Disabled);
 	SetStyle(NewStyle);
 	CachedStyleBeforeSimulation = NewStyle;
+	return true;
+}
+
+TSharedRef<SWidget> UELMTButton::RebuildWidget()
+{
+	TSharedRef<SWidget> Result = Super::RebuildWidget();
+	if (MyButton.IsValid())
+	{
+		// UButton::SlateHandleClicked is non-virtual, so intercept at the Slate level. The unlocked
+		// path reproduces it exactly (broadcast OnClicked, Handled). The focus handlers forward to
+		// UButton's own OnReceivedFocus/OnLostFocus delegates first, so nothing is lost.
+		MyButton->SetOnClicked(FOnClicked::CreateUObject(this, &UELMTButton::HandleSlateClicked));
+		MyButton->SetOnFocusReceived(FSimpleDelegate::CreateUObject(this, &UELMTButton::HandleSlateFocusReceived));
+		MyButton->SetOnFocusLost(FSimpleDelegate::CreateUObject(this, &UELMTButton::HandleSlateFocusLost));
+	}
+	return Result;
+}
+
+FReply UELMTButton::HandleSlateClicked()
+{
+	if (HasStateFlag(EELMTState::Locked))
+	{
+		OnLockedActivated.Broadcast(LockHint);
+		return FReply::Handled();
+	}
+	OnClicked.Broadcast();
+	return FReply::Handled();
+}
+
+void UELMTButton::HandleSlateFocusReceived()
+{
+	OnReceivedFocus.ExecuteIfBound();
+	SetStateFlag(EELMTState::Focused, true);
+}
+
+void UELMTButton::HandleSlateFocusLost()
+{
+	OnLostFocus.ExecuteIfBound();
+	SetStateFlag(EELMTState::Focused, false);
+}
+
+void UELMTButton::NotifyFocus(bool bFocused)
+{
+	SetStateFlag(EELMTState::Focused, bFocused);
+}
+
+bool UELMTButton::HasStateFlag(EELMTState State) const
+{
+	return (StateFlags & static_cast<int32>(State)) != 0;
+}
+
+void UELMTButton::SetStateFlag(EELMTState State, bool bSet)
+{
+	const int32 Mask = static_cast<int32>(State);
+	if (Mask == 0) return;
+
+	const int32 NewFlags = bSet ? (StateFlags | Mask) : (StateFlags & ~Mask);
+	if (NewFlags == StateFlags) return;
+
+	StateFlags = NewFlags;
+	RefreshStateVisuals();
+	OnStateChanged.Broadcast(StateFlags);
+}
+
+void UELMTButton::RefreshStateVisuals()
+{
+	// While hover is simulated the style is deliberately forced; SimulateHover(false) re-runs this.
+	if (bIsHoverSimulated) return;
+
+	const UELMTButtonStyle* StyleObj = ButtonStyle ? ButtonStyle.GetDefaultObject() : nullptr;
+
+	// Brush: highest-priority set flag that has an entry.
+	const FSlateBrush* StateBrush = nullptr;
+	if (StyleObj && StyleObj->StateBrushes.Num() > 0)
+	{
+		static const EELMTState Priority[] = { EELMTState::Locked, EELMTState::Selected, EELMTState::Focused, EELMTState::New };
+		for (const EELMTState Candidate : Priority)
+		{
+			if (!HasStateFlag(Candidate)) continue;
+			if (const FSlateBrush* Found = StyleObj->StateBrushes.Find(Candidate))
+			{
+				StateBrush = Found;
+				break;
+			}
+		}
+	}
+
+	if (StateBrush)
+	{
+		if (!bStateOverrideActive)
+		{
+			StateBaseStyle = GetStyle();
+		}
+		FButtonStyle Overridden = StateBaseStyle;
+		Overridden.SetNormal(*StateBrush);
+		SetStyle(Overridden);
+		bStateOverrideActive = true;
+	}
+	else if (bStateOverrideActive)
+	{
+		SetStyle(StateBaseStyle);
+		bStateOverrideActive = false;
+	}
+
+	// Tint: only when the style asks for a non-white StateTint and any flag is set.
+	const bool bWantTint = StyleObj && StateFlags != 0 && !StyleObj->StateTint.Equals(FLinearColor::White, 0.f);
+	if (bWantTint)
+	{
+		if (!bStateTintActive)
+		{
+			StateBaseBackground = GetBackgroundColor();
+		}
+		SetBackgroundColor(StateBaseBackground * StyleObj->StateTint);
+		bStateTintActive = true;
+	}
+	else if (bStateTintActive)
+	{
+		SetBackgroundColor(StateBaseBackground);
+		bStateTintActive = false;
+	}
 }
 
 void UELMTButton::SimulateHover(bool bHover)
@@ -51,7 +183,7 @@ void UELMTButton::SimulateHover(bool bHover)
 
 	if (bHover)
 	{
-		CachedStyleBeforeSimulation = GetStyle();
+		CachedStyleBeforeSimulation = bStateOverrideActive ? StateBaseStyle : GetStyle();
 		FButtonStyle ForcedStyle = CachedStyleBeforeSimulation;
 		ForcedStyle.Normal = ForcedStyle.Hovered;
 		SetStyle(ForcedStyle);
@@ -60,6 +192,8 @@ void UELMTButton::SimulateHover(bool bHover)
 	else
 	{
 		SetStyle(CachedStyleBeforeSimulation);
+		bStateOverrideActive = false;
+		RefreshStateVisuals();
 		OnSimulatedHoverEnd.Broadcast();
 	}
 }

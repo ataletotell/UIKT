@@ -15,7 +15,7 @@ class UArnawaDesignTokens;
 
 /** The box half of a component: what a CSS rule says about background, border and padding. */
 USTRUCT(BlueprintType)
-struct FArnawaBoxStyle
+struct UMGELMTKIT_API FArnawaBoxStyle
 {
 	GENERATED_BODY()
 
@@ -45,7 +45,7 @@ struct FArnawaBoxStyle
 
 /** The text half of a component. Font.Size is a Slate point size (see FArnawaTypeRole). */
 USTRUCT(BlueprintType)
-struct FArnawaTextStyle
+struct UMGELMTKIT_API FArnawaTextStyle
 {
 	GENERATED_BODY()
 
@@ -99,10 +99,33 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = Style)
 	TMap<FName, FArnawaTextStyle> TextVariants;
 
+	/**
+	 * How a state name is appended to a variant name to find that state's variant. "{state}" is
+	 * replaced by the state name, so the default ".{state}" turns variant "cell" + state "focus"
+	 * into "cell.focus" (the mockup's `.cell.focus`). Resolution in GetBoxForState/GetTextForState:
+	 *   1. Variant + rule(State)   e.g. "cell.focus"
+	 *   2. Variant                 e.g. "cell"
+	 *   3. the base style
+	 * When Variant is None, step 1 tries the bare state name ("focus") instead.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = Style)
+	FName StateSuffixRule = FName(TEXT(".{state}"));
+
 	/** Variant's box style if that modifier exists, otherwise the base one. */
 	UFUNCTION(BlueprintPure, Category = Style)
 	FArnawaBoxStyle GetBox(FName Variant) const;
 
 	UFUNCTION(BlueprintPure, Category = Style)
 	FArnawaTextStyle GetText(FName Variant) const;
+
+	/** Per-state resolution, see StateSuffixRule. State None behaves exactly like GetBox(Variant). */
+	UFUNCTION(BlueprintPure, Category = Style)
+	FArnawaBoxStyle GetBoxForState(FName Variant, FName State) const;
+
+	UFUNCTION(BlueprintPure, Category = Style)
+	FArnawaTextStyle GetTextForState(FName Variant, FName State) const;
+
+	/** The variant key a (Variant, State) pair maps to under StateSuffixRule; None if State is None. */
+	UFUNCTION(BlueprintPure, Category = Style)
+	FName MakeStateVariantName(FName Variant, FName State) const;
 };

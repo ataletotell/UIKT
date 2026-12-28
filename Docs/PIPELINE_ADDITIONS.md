@@ -59,3 +59,42 @@ Shows the placeholder (flat dark box unless `PlaceholderBrush` has a resource) u
 ## TestId
 
 `FName TestId` (category Testing, `ExposeOnSpawn`) on `UArnawaStyleBox`, `UArnawaStyleText`, `UUiStageImage`: same name and type as `UELMTButton::TestId`, found by TEST via reflection (`FNameProperty` named `TestId`, TESTInputSimLibrary.cpp `GetWidgetTestId`), so no TEST change is needed.
+
+## Fixes for the UI library prototype (STOR-273)
+
+### Behaviour changes
+
+| Widget | Change |
+|---|---|
+| `UELMTProgressBar` | A style asset now draws the fill colour one time. `FillColorAndOpacity` is white. Existing styled bars become lighter. |
+| `UELMTTabBar` | A click on an `ELMTButton` child selects that tab. The bar sets the `Selected` flag on the active tab only. |
+| `UELMTTabBar` | A tab index counts the `ELMTButton` children only. A bar with no `ELMTButton` child counts all children. |
+| `UELMTFocusPanel` | The panel shows its content. Focus goes to the first focusable widget in the content. |
+| `UELMTModal` | `Confirm()` and `Cancel()` close the modal. They do not remove it from its parent. |
+
+### UELMTModal
+
+- `Open()` sets the modal `Visible` and focuses `GetInitialFocusTarget()`.
+- `Close()` sets the modal `Collapsed` and gives the focus back.
+- `IsOpen()` is true when the modal is not `Collapsed` and not `Hidden`.
+- `GetInitialFocusTarget()` is virtual. It returns the first focusable widget by default.
+- `OnBackRequested` fires on the Slate Back action (Escape or gamepad B). The owner closes the modal.
+- If nothing is bound to `OnBackRequested`, the Back action calls `Cancel()`.
+- Add a modal to a parent or to the viewport before you call `Open()`.
+- Set an embedded modal to `Collapsed` in the screen. Then it does not take the focus when the screen opens.
+
+### UELMTButtonStyle colour fields
+
+Set `bUseStyleColors` to `true` to build the button brushes from these fields. The default is `false`.
+
+- `NormalColor`, `HoverColor`, `PressColor`, `DisabledColor`
+- `BorderColor`, `BorderWidth`
+- `CornerRadii` (top left, top right, bottom right, bottom left)
+- `ContentPadding`
+
+These brushes replace the brushes of `CommonButtonStyle`. `StateBrushes` still replace the normal brush for a set flag.
+
+### Tests
+
+The automation tests are in `Source/UMGELMTKit/Private/Tests`. Use the filter `UIKT`.
+`UIKT.Modal` needs a game viewport. Run it with `-game`.

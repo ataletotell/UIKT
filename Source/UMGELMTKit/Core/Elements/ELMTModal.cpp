@@ -2,33 +2,91 @@
 
 #include "ELMTModal.h"
 #include "ELMTFocusPanel.h"
+#include "Framework/Application/SlateApplication.h"
 
 void UELMTModal::NativeConstruct()
 {
 	Super::NativeConstruct();
 
+	// A modal that is part of a screen starts Collapsed. It takes focus at Open(), not now.
+	if (IsOpen())
+	{
+		FocusInitialTarget();
+	}
+}
+
+void UELMTModal::Open()
+{
+	if (!IsOpen() && FSlateApplication::IsInitialized())
+	{
+		FocusBeforeOpen = FSlateApplication::Get().GetUserFocusedWidget(0);
+	}
+	SetVisibility(ESlateVisibility::Visible);
+	FocusInitialTarget();
+}
+
+void UELMTModal::Close()
+{
+	if (!IsOpen()) return;
+
+	SetVisibility(ESlateVisibility::Collapsed);
+	if (const TSharedPtr<SWidget> Previous = FocusBeforeOpen.Pin())
+	{
+		FSlateApplication::Get().SetUserFocus(0, Previous);
+	}
+	FocusBeforeOpen.Reset();
+}
+
+bool UELMTModal::IsOpen() const
+{
+	const ESlateVisibility Vis = GetVisibility();
+	return Vis != ESlateVisibility::Collapsed && Vis != ESlateVisibility::Hidden;
+}
+
+UWidget* UELMTModal::GetInitialFocusTarget()
+{
 	if (UELMTFocusPanel* FocusPanel = GetModalFocusPanel())
 	{
-		FocusPanel->FocusFirstChild();
+		return UELMTFocusPanel::FindFirstFocusable(FocusPanel->GetContent());
 	}
+	return UELMTFocusPanel::FindFirstFocusable(this);
+}
+
+void UELMTModal::FocusInitialTarget()
+{
+	if (UWidget* Target = GetInitialFocusTarget())
+	{
+		Target->SetFocus();
+	}
+}
+
+FReply UELMTModal::NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent)
+{
+	if (IsOpen() && FSlateApplication::Get().GetNavigationActionFromKey(InKeyEvent) == EUINavigationAction::Back)
+	{
+		if (OnBackRequested.IsBound())
+		{
+			OnBackRequested.Broadcast();
+		}
+		else
+		{
+			Cancel();
+		}
+		return FReply::Handled();
+	}
+	return Super::NativeOnKeyDown(InGeometry, InKeyEvent);
 }
 
 void UELMTModal::Confirm()
 {
 	OnModalConfirmed();
 	OnConfirmed.Broadcast();
-	if (GetParent() != nullptr)
-	{
-		RemoveFromParent();
-	}
+	Close();
 }
 
 void UELMTModal::Cancel()
 {
 	OnModalCancelled();
 	OnCancelled.Broadcast();
-	if (GetParent() != nullptr)
-	{
-		RemoveFromParent();
-	}
+	Close();
 }

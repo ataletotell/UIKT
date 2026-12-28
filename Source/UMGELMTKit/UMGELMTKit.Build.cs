@@ -47,7 +47,8 @@ public class UMGELMTKit : ModuleRules
 				"RenderCore",
 				"Renderer",
 				"Projects",
-				"ApplicationCore"
+				"ApplicationCore",
+				"InputCore"
 				// ... add private dependencies that you statically link with here ...	
 			}
 			);

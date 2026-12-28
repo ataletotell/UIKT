@@ -2,6 +2,7 @@
 
 #include "ELMTButton.h"
 
+#include "Brushes/SlateRoundedBoxBrush.h"
 #include "Widgets/Input/SButton.h"
 
 void UELMTButton::SynchronizeProperties()
@@ -42,7 +43,27 @@ bool UELMTButton::ApplyButtonStyleAsset()
 	if (!ButtonStyle) return false;
 
 	const UELMTButtonStyle* StyleObj = ButtonStyle.GetDefaultObject();
-	if (!StyleObj || !StyleObj->CommonButtonStyle) return false;
+	if (!StyleObj) return false;
+
+	if (StyleObj->bUseStyleColors)
+	{
+		auto Box = [StyleObj](const FLinearColor& Fill)
+		{
+			return FSlateRoundedBoxBrush(Fill, StyleObj->CornerRadii, StyleObj->BorderColor, StyleObj->BorderWidth);
+		};
+		FButtonStyle ColorStyle;
+		ColorStyle.SetNormal(Box(StyleObj->NormalColor));
+		ColorStyle.SetHovered(Box(StyleObj->HoverColor));
+		ColorStyle.SetPressed(Box(StyleObj->PressColor));
+		ColorStyle.SetDisabled(Box(StyleObj->DisabledColor));
+		ColorStyle.SetNormalPadding(StyleObj->ContentPadding);
+		ColorStyle.SetPressedPadding(StyleObj->ContentPadding);
+		SetStyle(ColorStyle);
+		CachedStyleBeforeSimulation = ColorStyle;
+		return true;
+	}
+
+	if (!StyleObj->CommonButtonStyle) return false;
 
 	const UCommonButtonStyle* CommonStyle = StyleObj->CommonButtonStyle.GetDefaultObject();
 	if (!CommonStyle) return false;

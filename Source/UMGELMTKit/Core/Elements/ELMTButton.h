@@ -43,6 +43,38 @@ public:
 	/** Multiplied into the button's BackgroundColor while any state flag is set. White (default) = no change. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = Style)
 	FLinearColor StateTint = FLinearColor::White;
+
+	/**
+	 * When true, the button brushes are built as rounded boxes from the fields below and replace the
+	 * brushes of CommonButtonStyle. False (default) leaves existing styles unchanged.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Style|Colors")
+	bool bUseStyleColors = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Style|Colors")
+	FLinearColor NormalColor = FLinearColor(0.1f, 0.1f, 0.1f, 1.f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Style|Colors")
+	FLinearColor HoverColor = FLinearColor(0.15f, 0.15f, 0.15f, 1.f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Style|Colors")
+	FLinearColor PressColor = FLinearColor(0.05f, 0.05f, 0.05f, 1.f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Style|Colors")
+	FLinearColor DisabledColor = FLinearColor(0.1f, 0.1f, 0.1f, 0.5f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Style|Colors")
+	FLinearColor BorderColor = FLinearColor::Transparent;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Style|Colors")
+	float BorderWidth = 0.f;
+
+	/** Top left, top right, bottom right, bottom left. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Style|Colors")
+	FVector4 CornerRadii = FVector4(0.f, 0.f, 0.f, 0.f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Style|Colors")
+	FMargin ContentPadding = FMargin(0.f);
 };
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnELMTButtonHoverEvent);

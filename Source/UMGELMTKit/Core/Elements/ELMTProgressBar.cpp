@@ -11,6 +11,7 @@ void UELMTProgressBar::SynchronizeProperties() {
 
 		SetWidgetStyle(StyleInstance->Style);
 
-		SetFillColorAndOpacity(StyleInstance->Style.FillImage.TintColor.GetSpecifiedColor());
+		// SProgressBar multiplies this by the fill brush tint. The style brush already carries the fill colour.
+		SetFillColorAndOpacity(FLinearColor::White);
 	}
 }

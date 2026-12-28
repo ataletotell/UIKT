@@ -10,10 +10,12 @@ class UELMTFocusPanel;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnELMTModalConfirmed);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnELMTModalCancelled);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnELMTModalBackRequested);
 
 /**
  * Abstract base for modal dialogs (pause confirms, prompts, etc).
- * Subclass in Blueprint: add your visual layout, call Confirm()/Cancel() from buttons.
+ * Subclass it, add your visual layout, call Open() to show it and Confirm()/Cancel() from buttons.
+ * A closed modal is Collapsed and stays in its parent, so it can open again.
  * Pairs with ELMTFocusPanel to trap focus within the modal.
  */
 UCLASS(Abstract, Blueprintable, meta=(DisplayName="ELMT Modal", Category="ELMT|Composites"))
@@ -28,11 +30,30 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Modal|Events")
 	FOnELMTModalCancelled OnCancelled;
 
-	/** Call from Confirm button OnClicked. Broadcasts OnConfirmed then removes from parent. */
+	/** Fires on the Slate Back action (Escape, gamepad B). If nothing is bound, the modal cancels itself. */
+	UPROPERTY(BlueprintAssignable, Category = "Modal|Events")
+	FOnELMTModalBackRequested OnBackRequested;
+
+	/** Sets the modal Visible and focuses GetInitialFocusTarget(). The modal must be in a parent or the viewport. */
+	UFUNCTION(BlueprintCallable, Category = "Modal")
+	void Open();
+
+	/** Sets the modal Collapsed and gives focus back to the widget that had it at Open(). */
+	UFUNCTION(BlueprintCallable, Category = "Modal")
+	void Close();
+
+	/** True while the modal is neither Collapsed nor Hidden. */
+	UFUNCTION(BlueprintPure, Category = "Modal")
+	bool IsOpen() const;
+
+	/** Widget to focus on Open(). Default: first focusable widget in the focus panel, else in the modal. */
+	virtual UWidget* GetInitialFocusTarget();
+
+	/** Call from Confirm button OnClicked. Broadcasts OnConfirmed then closes. */
 	UFUNCTION(BlueprintCallable, Category = "Modal")
 	void Confirm();
 
-	/** Call from Cancel button OnClicked or back action. Broadcasts OnCancelled then removes from parent. */
+	/** Call from Cancel button OnClicked. Broadcasts OnCancelled then closes. */
 	UFUNCTION(BlueprintCallable, Category = "Modal")
 	void Cancel();
 
@@ -44,16 +65,22 @@ public:
 	UELMTFocusPanel* GetModalFocusPanel() const;
 	virtual UELMTFocusPanel* GetModalFocusPanel_Implementation() const { return nullptr; }
 
-	/** Called after Confirm() before RemoveFromParent — override in BP for close animation. */
+	/** Called after Confirm() before Close. Override in BP for close animation. */
 	UFUNCTION(BlueprintNativeEvent, Category = "Modal")
 	void OnModalConfirmed();
 	virtual void OnModalConfirmed_Implementation() {}
 
-	/** Called after Cancel() before RemoveFromParent — override in BP for close animation. */
+	/** Called after Cancel() before Close. Override in BP for close animation. */
 	UFUNCTION(BlueprintNativeEvent, Category = "Modal")
 	void OnModalCancelled();
 	virtual void OnModalCancelled_Implementation() {}
 
 protected:
 	virtual void NativeConstruct() override;
+	virtual FReply NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent) override;
+
+private:
+	void FocusInitialTarget();
+
+	TWeakPtr<SWidget> FocusBeforeOpen;
 };

@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed (UI library prototype, STOR-273)
+
+These fixes change behaviour. See `Docs/PIPELINE_ADDITIONS.md`.
+
+- `UELMTProgressBar` draws the fill colour of a style asset one time, not two times.
+- `UELMTTabBar` selects a tab on click and sets `Selected`. A tab index counts `ELMTButton` children only.
+- `UELMTFocusPanel` shows its content and focuses the first focusable widget in it.
+- `UELMTModal` closes on `Confirm()` and `Cancel()` and stays in its parent.
+
+### Added (STOR-273)
+
+- `UELMTModal`: `Open`, `Close`, `IsOpen`, `GetInitialFocusTarget`, `OnBackRequested`.
+- `UELMTButtonStyle`: colour, border, corner radius and padding fields, enabled by `bUseStyleColors`.
+- Automation tests (`UIKT.*`).
+
+### Previous additions
+
 All additions are backwards compatible: existing properties, defaults and behaviour are unchanged.
 
 ### Added (UI pipeline patches G1, G2, G3, G9, G10)

@@ -5,6 +5,37 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed (UI library prototype, STOR-273)
+
+These fixes change behaviour. See `Docs/PIPELINE_ADDITIONS.md`.
+
+- `UELMTProgressBar` draws the fill colour of a style asset one time, not two times.
+- `UELMTTabBar` selects a tab on click and sets `Selected`. A tab index counts `ELMTButton` children only.
+- `UELMTFocusPanel` shows its content and focuses the first focusable widget in it.
+- `UELMTModal` closes on `Confirm()` and `Cancel()` and stays in its parent.
+
+### Added (STOR-273)
+
+- `UELMTModal`: `Open`, `Close`, `IsOpen`, `GetInitialFocusTarget`, `OnBackRequested`.
+- `UELMTButtonStyle`: colour, border, corner radius and padding fields, enabled by `bUseStyleColors`.
+- Automation tests (`UIKT.*`).
+
+### Previous additions
+
+All additions are backwards compatible: existing properties, defaults and behaviour are unchanged.
+
+### Added (UI pipeline patches G1, G2, G3, G9, G10)
+
+- **G1 `UELMTButton` states.** `EELMTState` bitflag enum (`Focused, Selected, Locked, New`), `SetStateFlag`, `HasStateFlag`, `GetStateFlags`, `NotifyFocus`, `OnStateChanged(int32 NewFlags)`. `Focused` is driven from the underlying `SButton` focus events (hooked in `RebuildWidget`). `UELMTButtonStyle` gains optional `StateBrushes` (`TMap<EELMTState, FSlateBrush>`, priority Locked > Selected > Focused > New, replaces the Normal brush) and `StateTint`. Empty/white defaults leave visuals unchanged.
+- **G2 locked-with-hint.** While `Locked` is set the button stays focusable but activation fires `OnLockedActivated(FText Hint)` (from `LockHint`) instead of `OnClicked`.
+- **G3 per-state style resolution.** `UArnawaComponentStyle::StateSuffixRule` (default `.{state}`), `GetBoxForState`, `GetTextForState`, `MakeStateVariantName`; `UArnawaStyleBox/Text::SetState` (+ `StyleState`). Resolution: `variant.state`, then `variant`, then base. New override fields that win over the style on every re-apply: Box `bOverrideColor/ColorOverride`, `bOverridePadding/PaddingOverride`; Text `bOverrideColor/ColorOverride`, `bOverrideFontSize/FontSizeOverride`.
+- **G9 `UUiStageImage`** (`Core/Elements/UiStageImage.h/.cpp`): image that shows a placeholder until its render target has been written (`NotifyFrameWritten()`, optional `bPollRenderTime`), with `HasFrame()`, `OnFirstFrame`, `SetStageTarget`, `TestId`.
+- **G10 `TestId`** (`FName`, category Testing) on `UArnawaStyleBox`, `UArnawaStyleText` and `UUiStageImage`, same name/type as `UELMTButton::TestId`.
+
+See `Docs/PIPELINE_ADDITIONS.md`.
+
 ## [1.1.0] - 2026-06-23
 
 ### Changed (UE 5.6 Port)

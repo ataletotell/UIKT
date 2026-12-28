@@ -6,6 +6,8 @@
 #include "Components/ContentWidget.h"
 #include "ELMTFocusPanel.generated.h"
 
+class SBox;
+
 /**
  * Content widget that traps gamepad/keyboard focus within its boundary.
  * Use as root of modals and popups to prevent focus escaping to widgets behind.
@@ -30,9 +32,18 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Navigation")
 	void FocusFirstChild();
 
+	/** First visible, enabled, keyboard focusable widget at or below Root. Null before Root has a Slate widget. */
+	static UWidget* FindFirstFocusable(UWidget* Root);
+
+	virtual void ReleaseSlateResources(bool bReleaseChildren) override;
+
 protected:
 	virtual TSharedRef<SWidget> RebuildWidget() override;
+	virtual void OnSlotAdded(UPanelSlot* InSlot) override;
+	virtual void OnSlotRemoved(UPanelSlot* InSlot) override;
 
 private:
 	void ApplyNavigationRules();
+
+	TSharedPtr<SBox> MyBox;
 };

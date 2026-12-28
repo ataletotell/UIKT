@@ -20,21 +20,22 @@ UELMTHoverCard::UELMTHoverCard(const FObjectInitializer& ObjectInitializer)
 	// h4 and small/body roles point at these). Referencing them here rather than a fresh import
 	// keeps every hover card on the one Fraunces/Work Sans the rest of the design system uses,
 	// without this plugin taking a hard reference on UArnawaDesignTokens itself.
-	static ConstructorHelpers::FObjectFinder<UFont> TitleFontFinder(
-		TEXT("/Game/UI/Test/Fonts/Fraunces_600_o25_8_Font.Fraunces_600_o25_8_Font"));
-	static ConstructorHelpers::FObjectFinder<UFont> BodyFontFinder(
-		TEXT("/Game/UI/Test/Fonts/WorkSans_400_Font.WorkSans_400_Font"));
+	// Optional + quiet: a project without /Game/UI/Test falls back to the default font instead of logging a CDO error (ENG-13).
+	static ConstructorHelpers::FObjectFinderOptional<UFont> TitleFontFinder(
+		TEXT("/Game/UI/Test/Fonts/Fraunces_600_o25_8_Font.Fraunces_600_o25_8_Font"), LOAD_Quiet | LOAD_NoWarn);
+	static ConstructorHelpers::FObjectFinderOptional<UFont> BodyFontFinder(
+		TEXT("/Game/UI/Test/Fonts/WorkSans_400_Font.WorkSans_400_Font"), LOAD_Quiet | LOAD_NoWarn);
 
 	// Slate size is a point size at 96 DPI (CSS px * 0.75); the mockup's `.tip` is font-size:.85em
 	// against roughly a 14-15px body context, so title and body both land well under the page's
 	// own heading sizes - a tooltip reads at a glance, it does not compete with the page.
-	TitleFont.FontObject = TitleFontFinder.Object;
+	TitleFont.FontObject = TitleFontFinder.Get();
 	TitleFont.Size = 11.f;
 
-	BodyFont.FontObject = BodyFontFinder.Object;
+	BodyFont.FontObject = BodyFontFinder.Get();
 	BodyFont.Size = 9.5f;
 
-	RowFont.FontObject = BodyFontFinder.Object;
+	RowFont.FontObject = BodyFontFinder.Get();
 	RowFont.Size = 9.5f;
 }
 

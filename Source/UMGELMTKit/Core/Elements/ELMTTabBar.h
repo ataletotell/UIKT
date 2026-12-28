@@ -8,10 +8,32 @@
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnELMTTabChanged, int32, NewTabIndex);
 
+class UELMTButton;
+class UELMTTabBar;
+
+/** UButton::OnClicked carries no sender, so the bar binds one of these per tab button. */
+UCLASS()
+class UMGELMTKIT_API UELMTTabClickProxy : public UObject
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY()
+	TObjectPtr<UELMTTabBar> TabBar;
+
+	UPROPERTY()
+	TObjectPtr<UELMTButton> Button;
+
+	UFUNCTION()
+	void HandleClicked();
+};
+
 /**
  * Manages tab selection across child tab buttons.
- * Add child ELMTButton widgets in Blueprint; call SelectTab/SelectNext/SelectPrevious
- * from input actions or shoulder button bindings for gamepad support.
+ * Add child ELMTButton widgets: a click on one selects it and sets its Selected state flag.
+ * A tab index counts the ELMTButton children only, so glyphs and spacers in the bar are not tabs.
+ * A bar with no ELMTButton child treats every child as a tab.
+ * Call SelectNext/SelectPrevious from input actions or shoulder button bindings for gamepad support.
  */
 UCLASS(meta=(DisplayName="ELMT Tab Bar", Category="ELMT|Navigation"))
 class UMGELMTKIT_API UELMTTabBar : public UHorizontalBox
@@ -50,4 +72,33 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "TabBar")
 	int32 GetTabCount() const;
+
+	/** Tab index of a child, or INDEX_NONE when the child is not a tab. */
+	UFUNCTION(BlueprintPure, Category = "TabBar")
+	int32 GetTabIndex(const UWidget* Child) const;
+
+protected:
+	virtual TSharedRef<SWidget> RebuildWidget() override;
+	virtual void OnSlotAdded(UPanelSlot* InSlot) override;
+	virtual void OnSlotRemoved(UPanelSlot* InSlot) override;
+
+private:
+	/** The widgets that tab indices refer to. */
+	TArray<UWidget*> GetTabs() const;
+
+	/** Binds a click proxy to each direct ELMTButton child that does not have one. */
+	void BindTabButtons();
+
+	/** Sets Selected on the tab button at ActiveTabIndex and clears it on the others. */
+	void RefreshSelection();
+
+	/** Keeps ActiveTabIndex on the same tab after a child is removed. */
+	void FollowActiveTab();
+
+	/** The tab that RefreshSelection() last treated as active, and its index then. */
+	TWeakObjectPtr<UWidget> SelectedTab;
+	int32 SelectedIndex = INDEX_NONE;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UELMTTabClickProxy>> ClickProxies;
 };

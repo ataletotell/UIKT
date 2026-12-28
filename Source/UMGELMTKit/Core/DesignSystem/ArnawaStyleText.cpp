@@ -14,6 +14,12 @@ void UArnawaStyleText::SetStyleAsset(UArnawaComponentStyle* NewStyle, FName NewV
 	ApplyStyle();
 }
 
+void UArnawaStyleText::SetState(FName NewState)
+{
+	StyleState = NewState;
+	ApplyStyle();
+}
+
 void UArnawaStyleText::SynchronizeProperties()
 {
 	Super::SynchronizeProperties();
@@ -29,7 +35,7 @@ void UArnawaStyleText::ApplyStyle()
 
 	if (Style)
 	{
-		const FArnawaTextStyle TextStyle = Style->GetText(Variant);
+		const FArnawaTextStyle TextStyle = Style->GetTextForState(Variant, StyleState);
 		FontInfo = TextStyle.Font;
 		Color = TextStyle.Color;
 		LineHeightPx = TextStyle.LineHeight;
@@ -49,6 +55,20 @@ void UArnawaStyleText::ApplyStyle()
 	else
 	{
 		return;
+	}
+
+	if (bOverrideColor)
+	{
+		Color = ColorOverride;
+	}
+	if (bOverrideFontSize)
+	{
+		// Size-only override: if the style has no font of its own, keep the widget's current one.
+		if (!FontInfo.HasValidFont())
+		{
+			FontInfo = GetFont();
+		}
+		FontInfo.Size = static_cast<float>(FontSizeOverride);
 	}
 
 	if (FontInfo.HasValidFont())

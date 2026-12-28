@@ -52,3 +52,52 @@ FArnawaTextStyle UArnawaComponentStyle::GetText(FName Variant) const
 	}
 	return Text;
 }
+
+FName UArnawaComponentStyle::MakeStateVariantName(FName Variant, FName NewState) const
+{
+	if (NewState.IsNone())
+	{
+		return NAME_None;
+	}
+	FString Suffix = StateSuffixRule.IsNone() ? FString(TEXT(".{state}")) : StateSuffixRule.ToString();
+	if (!Suffix.Contains(TEXT("{state}")))
+	{
+		Suffix += NewState.ToString();
+	}
+	else
+	{
+		Suffix = Suffix.Replace(TEXT("{state}"), *NewState.ToString());
+	}
+	if (Variant.IsNone())
+	{
+		// No variant to suffix: look up the bare state name ("focus"), without the separator.
+		return FName(*NewState.ToString());
+	}
+	return FName(*(Variant.ToString() + Suffix));
+}
+
+FArnawaBoxStyle UArnawaComponentStyle::GetBoxForState(FName Variant, FName NewState) const
+{
+	const FName Key = MakeStateVariantName(Variant, NewState);
+	if (!Key.IsNone())
+	{
+		if (const FArnawaBoxStyle* Found = BoxVariants.Find(Key))
+		{
+			return *Found;
+		}
+	}
+	return GetBox(Variant);
+}
+
+FArnawaTextStyle UArnawaComponentStyle::GetTextForState(FName Variant, FName NewState) const
+{
+	const FName Key = MakeStateVariantName(Variant, NewState);
+	if (!Key.IsNone())
+	{
+		if (const FArnawaTextStyle* Found = TextVariants.Find(Key))
+		{
+			return *Found;
+		}
+	}
+	return GetText(Variant);
+}

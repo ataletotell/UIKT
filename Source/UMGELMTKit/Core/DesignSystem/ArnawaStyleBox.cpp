@@ -11,6 +11,12 @@ void UArnawaStyleBox::SetStyleAsset(UArnawaComponentStyle* NewStyle, FName NewVa
 	ApplyStyle();
 }
 
+void UArnawaStyleBox::SetState(FName NewState)
+{
+	StyleState = NewState;
+	ApplyStyle();
+}
+
 void UArnawaStyleBox::SynchronizeProperties()
 {
 	Super::SynchronizeProperties();
@@ -24,9 +30,19 @@ void UArnawaStyleBox::ApplyStyle()
 		return;
 	}
 
-	const FArnawaBoxStyle BoxStyle = Style->GetBox(Variant);
-	SetBrush(BoxStyle.MakeBrush());
-	SetPadding(BoxStyle.Padding);
+	const FArnawaBoxStyle BoxStyle = Style->GetBoxForState(Variant, StyleState);
+	FSlateBrush NewBrush = BoxStyle.MakeBrush();
+	if (bOverrideColor)
+	{
+		NewBrush.TintColor = FSlateColor(ColorOverride);
+		// Unbordered boxes draw their hairline outline in the background colour; keep it matching.
+		if (!(BoxStyle.BorderWidth > 0.f && BoxStyle.BorderColor.A > 0.f))
+		{
+			NewBrush.OutlineSettings.Color = FSlateColor(ColorOverride);
+		}
+	}
+	SetBrush(NewBrush);
+	SetPadding(bOverridePadding ? PaddingOverride : BoxStyle.Padding);
 
 	// UBorder tints the whole brush by BrushColor on top of the brush's own tint, which would
 	// double up the background colour the brush already carries.

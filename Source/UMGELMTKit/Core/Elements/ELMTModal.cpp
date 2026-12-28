@@ -69,6 +69,11 @@ FReply UELMTModal::NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent&
 {
 	if (IsOpen() && FSlateApplication::Get().GetNavigationActionFromKey(InKeyEvent) == EUINavigationAction::Back)
 	{
+		// A held key repeats. One press closes one modal.
+		if (InKeyEvent.IsRepeat())
+		{
+			return FReply::Handled();
+		}
 		if (OnBackRequested.IsBound())
 		{
 			OnBackRequested.Broadcast();

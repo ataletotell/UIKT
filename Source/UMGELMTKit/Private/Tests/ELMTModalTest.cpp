@@ -18,9 +18,9 @@ namespace
 		UELMTButton* First = nullptr;
 	};
 
-	void PressKey(const FKey& Key)
+	void PressKey(const FKey& Key, bool bRepeat = false)
 	{
-		FSlateApplication::Get().ProcessKeyDownEvent(FKeyEvent(Key, FModifierKeysState(), 0, false, 0, 0));
+		FSlateApplication::Get().ProcessKeyDownEvent(FKeyEvent(Key, FModifierKeysState(), 0, bRepeat, 0, 0));
 		FSlateApplication::Get().ProcessKeyUpEvent(FKeyEvent(Key, FModifierKeysState(), 0, false, 0, 0));
 	}
 
@@ -96,7 +96,12 @@ bool FELMTModalTest::RunTest(const FString&)
 	Step([this, F]
 	{
 		TestTrue(TEXT("focus again after reopen"), HasFocus(F->First));
+		PressKey(EKeys::Escape, true);
+		TestEqual(TEXT("a held Back does not fire OnBackRequested again"), F->Modal->BackCount, 2);
 		F->Modal->OnBackRequested.Clear();
+		PressKey(EKeys::Escape, true);
+		TestTrue(TEXT("a held Back does not close the modal"), F->Modal->IsOpen());
+		TestEqual(TEXT("a held Back does not cancel"), F->Modal->CancelCount, 0);
 		PressKey(EKeys::Escape);
 	});
 	Step([this, F]

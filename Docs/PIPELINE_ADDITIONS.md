@@ -82,6 +82,7 @@ Shows the placeholder (flat dark box unless `PlaceholderBrush` has a resource) u
 - `GetInitialFocusTarget()` is virtual. It returns the first focusable widget by default.
 - `OnBackRequested` fires on the Slate Back action (Escape or gamepad B). The owner closes the modal.
 - If nothing is bound to `OnBackRequested`, the Back action calls `Cancel()`.
+- A held Back key acts one time. The modal ignores key repeats.
 - Add a modal to a parent or to the viewport before you call `Open()`.
 - Set an embedded modal to `Collapsed` in the screen. Then it does not take the focus when the screen opens.
 

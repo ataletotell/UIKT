@@ -38,7 +38,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Modal")
 	void Open();
 
-	/** Sets the modal Collapsed and gives focus back to the widget that had it at Open(). */
+	/** Sets the modal Collapsed. If the focus is in the modal, gives it back to the widget that had it at Open(). */
 	UFUNCTION(BlueprintCallable, Category = "Modal")
 	void Close();
 
@@ -49,11 +49,11 @@ public:
 	/** Widget to focus on Open(). Default: first focusable widget in the focus panel, else in the modal. */
 	virtual UWidget* GetInitialFocusTarget();
 
-	/** Call from Confirm button OnClicked. Broadcasts OnConfirmed then closes. */
+	/** Call from Confirm button OnClicked. Closes, then broadcasts OnConfirmed. */
 	UFUNCTION(BlueprintCallable, Category = "Modal")
 	void Confirm();
 
-	/** Call from Cancel button OnClicked. Broadcasts OnCancelled then closes. */
+	/** Call from Cancel button OnClicked. Closes, then broadcasts OnCancelled. */
 	UFUNCTION(BlueprintCallable, Category = "Modal")
 	void Cancel();
 

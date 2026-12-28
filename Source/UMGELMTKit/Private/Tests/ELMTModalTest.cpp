@@ -115,4 +115,52 @@ bool FELMTModalTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FELMTModalChainTest, "UIKT.Modal.ChainedModalKeepsFocus", EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
+bool FELMTModalChainTest::RunTest(const FString&)
+{
+	UWorld* World = GEngine->GameViewport ? GEngine->GameViewport->GetWorld() : nullptr;
+	if (!TestNotNull(TEXT("game world"), World)) return false;
+	UELMTTestScreen* Screen = CreateWidget<UELMTTestScreen>(World);
+	Screen->AddToRoot();
+	UVerticalBox* Root = Screen->WidgetTree->ConstructWidget<UVerticalBox>();
+	Screen->WidgetTree->RootWidget = Root;
+	UELMTButton* Under = Screen->WidgetTree->ConstructWidget<UELMTButton>();
+	Root->AddChild(Under);
+	UELMTTestModal* M[2]; UELMTButton* B[2];
+	for (int32 i = 0; i < 2; ++i)
+	{
+		M[i] = Screen->WidgetTree->ConstructWidget<UELMTTestModal>();
+		UVerticalBox* Body = M[i]->WidgetTree->ConstructWidget<UVerticalBox>();
+		M[i]->WidgetTree->RootWidget = Body;
+		B[i] = M[i]->WidgetTree->ConstructWidget<UELMTButton>();
+		Body->AddChild(B[i]);
+		M[i]->SetVisibility(ESlateVisibility::Collapsed);
+		Root->AddChild(M[i]);
+	}
+	M[0]->Next = M[1];
+	M[0]->OnConfirmed.AddDynamic(M[0], &UELMTTestModal::OpenNext);
+	Screen->AddToViewport();
+	auto Focused = [](UWidget* W) { return W->GetCachedWidget().IsValid() && FSlateApplication::Get().GetUserFocusedWidget(0) == W->GetCachedWidget(); };
+	auto Step = [](TFunction<void()> Fn) { ADD_LATENT_AUTOMATION_COMMAND(FFunctionLatentCommand([Fn] { Fn(); return true; })); ADD_LATENT_AUTOMATION_COMMAND(FEngineWaitLatentCommand(0.5f)); };
+	UELMTTestModal* M0 = M[0]; UELMTTestModal* M1 = M[1]; UELMTButton* B0 = B[0]; UELMTButton* B1 = B[1];
+	ADD_LATENT_AUTOMATION_COMMAND(FEngineWaitLatentCommand(1.f));
+	Step([=] { Under->SetFocus(); });
+	Step([=] { M0->Open(); });
+	Step([=, this] { TestTrue(TEXT("first modal has focus"), Focused(B0)); M0->Confirm(); });
+	Step([=, this]
+	{
+		TestFalse(TEXT("first modal closed"), M0->IsOpen());
+		TestTrue(TEXT("second modal open"), M1->IsOpen());
+		TestTrue(TEXT("second modal keeps focus"), Focused(B1));
+		TestFalse(TEXT("focus is not on the widget under the modals"), Focused(Under));
+		M1->Close();
+	});
+	Step([=, this]
+	{
+		TestTrue(TEXT("focus returns to the screen after the second modal"), Focused(Under));
+		Screen->RemoveFromParent(); Screen->RemoveFromRoot();
+	});
+	return true;
+}
+
 #endif

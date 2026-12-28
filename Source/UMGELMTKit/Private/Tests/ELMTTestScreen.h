@@ -24,6 +24,12 @@ public:
 	int32 CancelCount = 0;
 	int32 ConfirmCount = 0;
 
+	UPROPERTY()
+	TObjectPtr<UELMTTestModal> Next;
+
+	UFUNCTION()
+	void OpenNext() { Next->Open(); }
+
 	UFUNCTION()
 	void CountBack() { ++BackCount; }
 
@@ -32,6 +38,18 @@ public:
 
 	UFUNCTION()
 	void CountConfirm() { ++ConfirmCount; }
+};
+
+UCLASS(NotBlueprintable, HideDropdown)
+class UELMTTestTabListener : public UObject
+{
+	GENERATED_BODY()
+
+public:
+	int32 ChangedCount = 0;
+
+	UFUNCTION()
+	void CountChanged(int32 NewTabIndex) { ++ChangedCount; }
 };
 
 UCLASS(NotBlueprintable, HideDropdown)

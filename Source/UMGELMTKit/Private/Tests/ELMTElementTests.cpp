@@ -140,4 +140,48 @@ bool FELMTTabDecorationTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FELMTTabRemoveTest, "UIKT.Tabs.TabRemoveKeepsOneSelected", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
+bool FELMTTabRemoveTest::RunTest(const FString&)
+{
+	for (const int32 RemoveIndex : { 0, 1 })
+	{
+		UELMTTabBar* Bar = NewObject<UELMTTabBar>();
+		TArray<UELMTButton*> Tabs;
+		for (int32 i = 0; i < 3; ++i) { Tabs.Add(NewObject<UELMTButton>(Bar)); Bar->AddChild(Tabs.Last()); }
+		const TSharedRef<SWidget> Root = Bar->TakeWidget();
+		Bar->SelectTab(1);
+		Bar->RemoveChild(Tabs[RemoveIndex]);
+		Tabs.RemoveAt(RemoveIndex);
+		int32 Selected = INDEX_NONE;
+		for (int32 i = 0; i < Tabs.Num(); ++i) if (Tabs[i]->HasStateFlag(EELMTState::Selected)) Selected = i;
+		TestEqual(FString::Printf(TEXT("removed %d: Selected flag matches ActiveTabIndex"), RemoveIndex), Selected, Bar->GetActiveTabIndex());
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FELMTTabFollowTest, "UIKT.Tabs.TabIndexFollowsActiveTab", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
+bool FELMTTabFollowTest::RunTest(const FString&)
+{
+	UELMTTabBar* Bar = NewObject<UELMTTabBar>();
+	UELMTTestTabListener* Listener = NewObject<UELMTTestTabListener>();
+	Bar->OnTabChanged.AddDynamic(Listener, &UELMTTestTabListener::CountChanged);
+	const TSharedRef<SWidget> Root = Bar->TakeWidget();
+	TArray<UELMTButton*> Tabs;
+	Bar->AddChild(NewObject<UImage>(Bar));
+	for (int32 i = 0; i < 3; ++i) { Tabs.Add(NewObject<UELMTButton>(Bar)); Bar->AddChild(Tabs.Last()); }
+	TestEqual(TEXT("building a bar does not broadcast"), Listener->ChangedCount, 0);
+	Bar->SelectTab(1);
+	Listener->ChangedCount = 0;
+
+	Bar->RemoveChild(Tabs[0]);
+	TestEqual(TEXT("remove before: index follows"), Bar->GetActiveTabIndex(), 0);
+	TestEqual(TEXT("no broadcast while the active tab stays"), Listener->ChangedCount, 0);
+	Bar->RemoveChild(Tabs[1]);
+	TestEqual(TEXT("remove active: one broadcast"), Listener->ChangedCount, 1);
+	TestTrue(TEXT("remove active: next tab Selected"), Tabs[2]->HasStateFlag(EELMTState::Selected));
+	Bar->ClearChildren();
+	TestEqual(TEXT("empty bar index"), Bar->GetActiveTabIndex(), 0);
+	return true;
+}
+
 #endif

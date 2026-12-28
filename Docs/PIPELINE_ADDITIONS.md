@@ -69,13 +69,15 @@ Shows the placeholder (flat dark box unless `PlaceholderBrush` has a resource) u
 | `UELMTProgressBar` | A style asset now draws the fill colour one time. `FillColorAndOpacity` is white. Existing styled bars become lighter. |
 | `UELMTTabBar` | A click on an `ELMTButton` child selects that tab. The bar sets the `Selected` flag on the active tab only. |
 | `UELMTTabBar` | A tab index counts the `ELMTButton` children only. A bar with no `ELMTButton` child counts all children. |
+| `UELMTTabBar` | A removed child keeps the same tab active. If the active tab is removed, `OnTabChanged` fires. |
 | `UELMTFocusPanel` | The panel shows its content. Focus goes to the first focusable widget in the content. |
 | `UELMTModal` | `Confirm()` and `Cancel()` close the modal. They do not remove it from its parent. |
 
 ### UELMTModal
 
 - `Open()` sets the modal `Visible` and focuses `GetInitialFocusTarget()`.
-- `Close()` sets the modal `Collapsed` and gives the focus back.
+- `Close()` sets the modal `Collapsed`. It gives the focus back only if the focus is in the modal.
+- `Confirm()` and `Cancel()` close the modal before the event fires. A handler can open a second modal.
 - `IsOpen()` is true when the modal is not `Collapsed` and not `Hidden`.
 - `GetInitialFocusTarget()` is virtual. It returns the first focusable widget by default.
 - `OnBackRequested` fires on the Slate Back action (Escape or gamepad B). The owner closes the modal.

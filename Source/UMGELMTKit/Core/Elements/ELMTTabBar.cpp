@@ -43,6 +43,32 @@ void UELMTTabBar::OnSlotRemoved(UPanelSlot* InSlot)
 		}
 	}
 	Super::OnSlotRemoved(InSlot);
+	FollowActiveTab();
+}
+
+void UELMTTabBar::FollowActiveTab()
+{
+	bool bActiveRemoved = false;
+	const UWidget* Previous = SelectedTab.Get();
+	// An index that was written directly since the last refresh is kept as it is.
+	if (!IsDesignTime() && Previous && ActiveTabIndex == SelectedIndex)
+	{
+		if (Previous->GetParent() != this)
+		{
+			const int32 Count = GetTabCount();
+			ActiveTabIndex = FMath::Clamp(ActiveTabIndex, 0, FMath::Max(Count - 1, 0));
+			bActiveRemoved = Count > 0;
+		}
+		else if (const int32 Index = GetTabIndex(Previous); Index != INDEX_NONE)
+		{
+			ActiveTabIndex = Index;
+		}
+	}
+	if (bActiveRemoved)
+	{
+		OnTabChanged.Broadcast(ActiveTabIndex);
+	}
+	RefreshSelection();
 }
 
 void UELMTTabBar::BindTabButtons()
@@ -68,6 +94,8 @@ void UELMTTabBar::BindTabButtons()
 void UELMTTabBar::RefreshSelection()
 {
 	const TArray<UWidget*> Tabs = GetTabs();
+	SelectedTab = Tabs.IsValidIndex(ActiveTabIndex) ? Tabs[ActiveTabIndex] : nullptr;
+	SelectedIndex = ActiveTabIndex;
 	for (int32 i = 0; i < Tabs.Num(); ++i)
 	{
 		if (UELMTButton* Button = Cast<UELMTButton>(Tabs[i]))

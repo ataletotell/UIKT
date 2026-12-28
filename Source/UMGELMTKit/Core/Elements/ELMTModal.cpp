@@ -29,8 +29,13 @@ void UELMTModal::Close()
 {
 	if (!IsOpen()) return;
 
+	// Read before the collapse. Focus that has moved elsewhere (a second modal) is left there.
+	const TSharedPtr<SWidget> Self = GetCachedWidget();
+	const bool bHadFocus = Self.IsValid() && (Self->HasUserFocus(0).IsSet() || Self->HasUserFocusedDescendants(0));
+
 	SetVisibility(ESlateVisibility::Collapsed);
-	if (const TSharedPtr<SWidget> Previous = FocusBeforeOpen.Pin())
+	const TSharedPtr<SWidget> Previous = FocusBeforeOpen.Pin();
+	if (bHadFocus && Previous.IsValid())
 	{
 		FSlateApplication::Get().SetUserFocus(0, Previous);
 	}
@@ -80,13 +85,14 @@ FReply UELMTModal::NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent&
 void UELMTModal::Confirm()
 {
 	OnModalConfirmed();
-	OnConfirmed.Broadcast();
+	// Close first: a handler can open another modal, which then keeps the focus.
 	Close();
+	OnConfirmed.Broadcast();
 }
 
 void UELMTModal::Cancel()
 {
 	OnModalCancelled();
-	OnCancelled.Broadcast();
 	Close();
+	OnCancelled.Broadcast();
 }

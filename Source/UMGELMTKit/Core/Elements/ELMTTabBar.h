@@ -92,6 +92,13 @@ private:
 	/** Sets Selected on the tab button at ActiveTabIndex and clears it on the others. */
 	void RefreshSelection();
 
+	/** Keeps ActiveTabIndex on the same tab after a child is removed. */
+	void FollowActiveTab();
+
+	/** The tab that RefreshSelection() last treated as active, and its index then. */
+	TWeakObjectPtr<UWidget> SelectedTab;
+	int32 SelectedIndex = INDEX_NONE;
+
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UELMTTabClickProxy>> ClickProxies;
 };
